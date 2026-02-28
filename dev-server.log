@@ -1,0 +1,66 @@
+
+> uigen-v2@0.1.0 dev
+> next dev --turbopack
+
+ ⚠ Port 3000 is in use, using available port 3001 instead.
+   ▲ Next.js 15.3.3 (Turbopack)
+   - Local:        http://localhost:3001
+   - Network:      http://192.168.11.8:3001
+
+ ✓ Starting...
+ ✓ Ready in 769ms
+ ○ Compiling / ...
+ ✓ Compiled / in 1178ms
+ GET / 200 in 1348ms
+ GET / 200 in 100ms
+ GET / 200 in 76ms
+ GET / 200 in 69ms
+ ⨯ [Error: ENOENT: no such file or directory, open '/Users/yoshitakawada/project/clachic/aiproto/uigen-v2/.next/server/app/page/build-manifest.json'] {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/yoshitakawada/project/clachic/aiproto/uigen-v2/.next/server/app/page/build-manifest.json'
+}
+ ○ Compiling /_error ...
+ ✓ Compiled /_error in 589ms
+ ⨯ Error: Cannot find module '../chunks/ssr/[turbopack]_runtime.js'
+Require stack:
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/.next/server/pages/_document.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/require.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/load-components.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/utils.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/swc/options.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/swc/index.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/next-config-ts/transpile-config.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/config.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/next.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/lib/start-server.js
+    at Object.<anonymous> (.next/server/pages/_document.js:2:17) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+ GET / 500 in 879ms
+ ⨯ [Error: ENOENT: no such file or directory, open '/Users/yoshitakawada/project/clachic/aiproto/uigen-v2/.next/server/app/page/build-manifest.json'] {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/yoshitakawada/project/clachic/aiproto/uigen-v2/.next/server/app/page/build-manifest.json'
+}
+ ⨯ Error: Cannot find module '../chunks/ssr/[turbopack]_runtime.js'
+Require stack:
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/.next/server/pages/_document.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/require.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/load-components.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/utils.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/swc/options.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/swc/index.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/build/next-config-ts/transpile-config.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/config.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/next.js
+- /Users/yoshitakawada/project/clachic/aiproto/uigen-v2/node_modules/next/dist/server/lib/start-server.js
+    at Object.<anonymous> (.next/server/pages/_document.js:2:17) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+ GET / 500 in 112ms
+[?25h
