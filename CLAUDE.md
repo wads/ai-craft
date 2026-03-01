@@ -234,6 +234,17 @@ cp .env.example .env
 - `components/preview/preview-panel.tsx` - Live preview
 - `components/layout/main-layout.tsx` - App integration point
 
+## Roadmap & Work Rules
+
+### Roadmap Reference
+- **必ず `docs/ROADMAP.md` を作業開始前に参照すること**
+- 現在の実装フェーズと次のステップを確認してから作業を始める
+
+### Work Rules
+- 各ステップ完了後にテスト実行（`npm test`）＋ユーザー動作確認を挟む
+- 不明点・曖昧な点・繰り返しエラーが解消できない場合はユーザーに相談する
+- 大きな設計判断はユーザーに確認してから進める
+
 ## Future Framework Support
 
 The codebase is designed for framework-agnostic expansion:
