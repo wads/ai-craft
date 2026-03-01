@@ -8,16 +8,19 @@ import { ChatPanel } from "@/components/chat"
 import { CodePanel } from "@/components/code"
 import { PreviewPanel } from "@/components/preview"
 import { FileSystemProvider, useFileSystem } from "@/lib/contexts/file-system-context"
+import { ProjectContextProvider, useProjectContext } from "@/lib/contexts/project-context"
 
 function MainLayoutContent() {
   const [activeTab, setActiveTab] = useState("preview")
   const { fileSystem, handleToolCall } = useFileSystem()
+  const { projectContext } = useProjectContext()
 
   // チャット機能を親コンポーネントで管理
   const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
       api: '/api/chat',
       body: {
         files: fileSystem.serialize(),
+        projectContext: projectContext ?? undefined,
       },
       onToolCall: ({ toolCall }) => {
         handleToolCall(toolCall)
@@ -70,8 +73,10 @@ function MainLayoutContent() {
 
 export function MainLayout() {
   return (
-    <FileSystemProvider>
-      <MainLayoutContent />
-    </FileSystemProvider>
+    <ProjectContextProvider>
+      <FileSystemProvider>
+        <MainLayoutContent />
+      </FileSystemProvider>
+    </ProjectContextProvider>
   )
 }
