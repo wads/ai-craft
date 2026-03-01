@@ -53,7 +53,16 @@ export async function scanProject(
  * フレームワークを検出
  */
 function detectFramework(files: Map<string, string>): 'nextjs' | 'react' | 'remix' | 'astro' | undefined {
-  const packageJson = files.get('package.json')
+  // まずルート直下を探し、なければ再帰的に探す
+  let packageJson = files.get('package.json')
+  if (!packageJson) {
+    for (const [path, content] of files) {
+      if (path.endsWith('/package.json') || path === 'package.json') {
+        packageJson = content
+        break
+      }
+    }
+  }
   if (!packageJson) return undefined
 
   try {
