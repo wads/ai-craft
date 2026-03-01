@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { filesStorage } from './storage'
 
 export const runtime = 'edge'
-
-// 一時的なグローバルストレージ（本来はデータベースやセッションで管理）
-const filesStorage = new Map<string, { path: string; content: string }>()
 
 /**
  * GET /api/files - ファイル一覧を取得
@@ -46,13 +44,3 @@ export async function POST(req: NextRequest) {
     )
   }
 }
-
-/**
- * ファイルの内容を取得する関数（他のAPIから使用）
- */
-export function getFileContent(path: string): string | null {
-  const file = filesStorage.get(path)
-  return file ? file.content : null
-}
-
-export { filesStorage }
