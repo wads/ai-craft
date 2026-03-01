@@ -3,6 +3,7 @@
 import { ProjectLoader } from "@/components/project-loader/project-loader"
 import { ProjectList } from "@/components/project-loader/project-list"
 import { NewProjectDialog } from "@/components/project-loader/new-project-dialog"
+import { GuideExportButton } from "@/components/guide/guide-export-button"
 
 interface HeaderProps {
   projectName?: string | null
@@ -46,6 +47,7 @@ export function Header({
             />
           )}
           <ProjectLoader />
+          <GuideExportButton />
         </div>
       </div>
     </header>
