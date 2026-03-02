@@ -102,6 +102,30 @@ export default function Home() {
     expect(homePage).toBeDefined()
   })
 
+  it('macOS ZIPでもフレームワークを検出できる', async () => {
+    const zip = new JSZip()
+    zip.file('remosys/package.json', '{"dependencies": {"next": "15.0.0"}}')
+    zip.file('remosys/src/App.tsx', 'export default function App() {}')
+    zip.file('__MACOSX/remosys/._package.json', 'metadata')
+
+    const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' })
+    const context = await scanProject(zipBuffer)
+
+    expect(context.framework).toBe('nextjs')
+  })
+
+  it('深い階層にpackage.jsonがあってもフレームワークを検出できる', async () => {
+    // プレフィックス除去が失敗するケース（複数ルートフォルダ）でもフォールバックで検出
+    const zip = new JSZip()
+    zip.file('project/subdir/package.json', '{"dependencies": {"next": "15.0.0"}}')
+    zip.file('other/file.txt', 'content')
+
+    const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' })
+    const context = await scanProject(zipBuffer)
+
+    expect(context.framework).toBe('nextjs')
+  })
+
   it('空のZipでもエラーにならない', async () => {
     const zip = new JSZip()
     const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' })

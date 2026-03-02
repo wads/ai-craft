@@ -2,6 +2,8 @@ import { anthropic } from '@ai-sdk/anthropic'
 import { streamText, type CoreMessage } from 'ai'
 import { createFileManagerTool, createStrReplaceTool } from '@/lib/ai/tools'
 import { VirtualFileSystem } from '@/lib/fs/virtual-fs'
+import { buildSystemPrompt } from '@/lib/ai/prompts/system-prompt'
+import type { ProjectContext } from '@/types/scanner'
 
 export const runtime = 'edge'
 
@@ -13,13 +15,15 @@ export async function POST(req: Request) {
   try {
     console.log('=== Chat API called ===')
     const body = await req.json()
-    const { messages, files } = body as {
+    const { messages, files, projectContext } = body as {
       messages: CoreMessage[]
       files?: Record<string, any>
+      projectContext?: ProjectContext
     }
 
     console.log('Messages:', messages.length)
     console.log('Files:', files ? Object.keys(files).length : 0)
+    console.log('ProjectContext:', projectContext ? 'provided' : 'none')
     console.log('API Key exists:', !!process.env.ANTHROPIC_API_KEY)
 
     // VirtualFileSystemの初期化
@@ -28,16 +32,8 @@ export async function POST(req: Request) {
       vfs.deserialize(files)
     }
 
-    // システムプロンプト
-    const systemPrompt = `あなたはReact/Next.jsのUIコンポーネント生成アシスタントです。
-
-重要なルール：
-1. コンポーネントファイルのみを作成してください（example.tsx, demo.tsx, sample.tsxなどは作成しない）
-2. ユーザーが「コンポーネント」の編集を依頼した場合、必ず本体のコンポーネントファイル（例: Button.tsx）を編集してください
-3. READMEファイルは、ユーザーが明示的に要求した場合のみ作成してください
-4. ファイルを編集する際は、常にコンポーネント本体を編集してください
-
-ユーザーの要求に応じて、適切なコンポーネントを生成してください。`
+    // システムプロンプト（ProjectContextがあれば既存プロジェクト情報を含む）
+    const systemPrompt = buildSystemPrompt(projectContext)
 
     // Claude APIでストリーミング生成
     console.log('Calling streamText...')

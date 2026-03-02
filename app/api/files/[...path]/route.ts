@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { filesStorage } from '../route'
+import { filesStorage } from '../storage'
 
 export const runtime = 'edge'
 
@@ -8,10 +8,11 @@ export const runtime = 'edge'
  */
 export async function GET(
   req: NextRequest,
-  { params }: { params: { path: string[] } }
+  { params }: { params: Promise<{ path: string[] }> }
 ) {
   try {
-    const filePath = '/' + params.path.join('/')
+    const { path } = await params
+    const filePath = '/' + path.join('/')
     const file = filesStorage.get(filePath)
 
     if (!file) {

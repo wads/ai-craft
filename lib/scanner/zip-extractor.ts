@@ -21,10 +21,21 @@ export async function extractZip(buffer: Buffer): Promise<ZipExtractResult> {
   const zip = new JSZip()
   const loaded = await zip.loadAsync(buffer)
 
+  // __MACOSX メタデータを除外してからプレフィックスを検出
+  const allPaths = Object.keys(loaded.files).filter((p) => !p.startsWith('__MACOSX/'))
+  const prefix = detectCommonPrefix(allPaths)
+
   const files = new Map<string, string>()
   const directories = new Set<string>()
 
-  for (const [path, zipEntry] of Object.entries(loaded.files)) {
+  for (const [rawPath, zipEntry] of Object.entries(loaded.files)) {
+    // __MACOSX メタデータをスキップ
+    if (rawPath.startsWith('__MACOSX/')) continue
+
+    // 共通プレフィックスを除去
+    const path = prefix ? rawPath.slice(prefix.length) : rawPath
+    if (!path) continue
+
     // Skip excluded patterns
     if (shouldExclude(path)) {
       continue
@@ -57,4 +68,24 @@ export async function extractZip(buffer: Buffer): Promise<ZipExtractResult> {
   }
 
   return { files, directories }
+}
+
+/**
+ * 全パスに共通するルートフォルダのプレフィックスを検出
+ * 例: ["proj/src/a.ts", "proj/package.json"] → "proj/"
+ */
+function detectCommonPrefix(paths: string[]): string {
+  const filePaths = paths.filter((p) => !p.endsWith('/'))
+  if (filePaths.length === 0) return ''
+
+  const firstParts = filePaths[0].split('/')
+  if (firstParts.length <= 1) return '' // ルート直下のファイルがある → プレフィックスなし
+
+  const candidate = firstParts[0] + '/'
+
+  // 1ファイルだけでは誤検出の可能性があるため、2ファイル以上で判定
+  if (filePaths.length < 2) return ''
+
+  const allMatch = filePaths.every((p) => p.startsWith(candidate))
+  return allMatch ? candidate : ''
 }
