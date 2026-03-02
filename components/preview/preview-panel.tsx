@@ -5,6 +5,9 @@ import { transform } from '@babel/standalone'
 import { RefreshCw, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useFileSystem } from '@/lib/contexts/file-system-context'
+import { stripTypeScriptTypes } from '@/lib/preview/strip-types'
+import { extractImportedNames, generateStubs } from '@/lib/preview/import-stubs'
+import { extractPropNames, generateSampleProps } from '@/lib/preview/sample-props'
 
 /**
  * プレビューパネルコンポーネント
@@ -65,8 +68,19 @@ export function PreviewPanel() {
       )
       const componentName = componentNameMatch?.[1] || 'Component'
 
+      // props名を抽出してサンプル値を生成
+      const propNames = extractPropNames(latestContent, componentName)
+      const sampleProps = generateSampleProps(propNames)
+
+      // import文から名前を抽出（削除前に実施）
+      const importedNames = extractImportedNames(latestContent)
+      const importStubs = generateStubs(importedNames)
+
+      // TypeScript型定義を除去（Babelが解析できない複雑な型構文への対策）
+      const typeStripped = stripTypeScriptTypes(latestContent)
+
       // import/export文を削除し、'use client'ディレクティブも削除
-      let cleanedCode = latestContent
+      let cleanedCode = typeStripped
         .replace(/^['"]use client['"];?\s*/gm, '') // 'use client'を削除
         .replace(/^['"]use server['"];?\s*/gm, '') // 'use server'を削除
         .replace(/import\s+.*?from\s+['"].*?['"];?\s*/g, '') // import文を削除
@@ -108,21 +122,49 @@ export function PreviewPanel() {
 <body>
   <div id="root"></div>
   <script>
-    const { createElement, useState } = React;
+    const { createElement, useState, useEffect, useCallback, useMemo, useRef, useReducer, useContext, Fragment } = React;
     const { createRoot } = ReactDOM;
 
-    // 変換されたコード
-    ${transformed.code}
+    // importされていた名前のスタブ（自動生成）
+    ${importStubs}
 
-    // コンポーネントをレンダリング
+    // グローバルエラーハンドラ
+    function showError(msg) {
+      var el = document.getElementById('root');
+      if (el) el.innerHTML =
+        '<div style="color: red; padding: 20px; border: 1px solid red; border-radius: 4px; font-size: 14px;">' +
+        '<strong>Preview Error:</strong> ' + msg + '</div>';
+    }
+    window.onerror = function(msg) { showError(msg); };
+
+    // React Error Boundary
+    class ErrorBoundary extends React.Component {
+      constructor(props) { super(props); this.state = { error: null }; }
+      static getDerivedStateFromError(error) { return { error: error }; }
+      render() {
+        if (this.state.error) {
+          return createElement('div', { style: { color: 'red', padding: '20px', border: '1px solid red', borderRadius: '4px', fontSize: '14px' } },
+            createElement('strong', null, 'Render Error: '),
+            this.state.error.message
+          );
+        }
+        return this.props.children;
+      }
+    }
+
     try {
-      const root = createRoot(document.getElementById('root'));
-      root.render(createElement(${componentName}));
+      // 変換されたコード
+      ${transformed.code}
+
+      if (typeof ${componentName} !== 'function') {
+        showError('${componentName} is not a function (got ' + typeof ${componentName} + ')');
+      } else {
+        var _sampleProps = ${sampleProps};
+        var root = createRoot(document.getElementById('root'));
+        root.render(createElement(ErrorBoundary, null, createElement(${componentName}, _sampleProps)));
+      }
     } catch (err) {
-      document.getElementById('root').innerHTML =
-        '<div style="color: red; padding: 20px; border: 1px solid red; border-radius: 4px;">' +
-        '<strong>Error:</strong> ' + err.message +
-        '</div>';
+      showError(err.message);
     }
   </script>
 </body>
