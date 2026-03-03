@@ -5,9 +5,11 @@ import { transform } from '@babel/standalone'
 import { RefreshCw, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useFileSystem } from '@/lib/contexts/file-system-context'
+import { useProjectContext } from '@/lib/contexts/project-context'
 import { stripTypeScriptTypes } from '@/lib/preview/strip-types'
 import { extractImportedNames, generateStubs } from '@/lib/preview/import-stubs'
-import { extractPropNames, generateSampleProps } from '@/lib/preview/sample-props'
+import { extractPropNames, generateSampleProps, extractEnumDefaults } from '@/lib/preview/sample-props'
+import { generateCSSVariables, generateTailwindConfig } from '@/lib/preview/tailwind-config'
 
 /**
  * プレビューパネルコンポーネント
@@ -18,6 +20,7 @@ export function PreviewPanel() {
   const [selectedComponent, setSelectedComponent] = useState<string | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const { fileSystem, refreshTrigger } = useFileSystem()
+  const { projectContext } = useProjectContext()
 
   // VFSからコンポーネントファイルを取得
   const components = useMemo(() => {
@@ -63,14 +66,16 @@ export function PreviewPanel() {
       if (!latestContent) return null
 
       // コンポーネント名を抽出（クリーニング前に実施）
+      // PascalCase（大文字始まり）のみマッチ: statusConfig等のヘルパー変数を除外
       const componentNameMatch = latestContent.match(
-        /(?:export\s+)?(?:default\s+)?(?:function|const)\s+(\w+)/
+        /(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z]\w*)/
       )
       const componentName = componentNameMatch?.[1] || 'Component'
 
       // props名を抽出してサンプル値を生成
       const propNames = extractPropNames(latestContent, componentName)
-      const sampleProps = generateSampleProps(propNames)
+      const enumDefaults = extractEnumDefaults(latestContent, propNames)
+      const sampleProps = generateSampleProps(propNames, enumDefaults)
 
       // import文から名前を抽出（削除前に実施）
       const importedNames = extractImportedNames(latestContent)
@@ -98,6 +103,14 @@ export function PreviewPanel() {
         throw new Error('Failed to transform code')
       }
 
+      // 動的プロパティアクセスにnull安全化を適用
+      // config[key].prop → ((config[key]) || {}).prop
+      // プレビュー用の安全策: ルックアップテーブルの未定義キーによるクラッシュを防止
+      const safeCode = transformed.code.replace(
+        /(\w+\[[^\]]+\])\.(\w+)/g,
+        '(($1) || {}).$2'
+      )
+
       // プレビュー用のHTML
       return `
 <!DOCTYPE html>
@@ -108,7 +121,9 @@ export function PreviewPanel() {
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>${generateTailwindConfig()}</script>
   <style>
+    ${generateCSSVariables(projectContext?.designSystem ?? undefined)}
     body {
       margin: 0;
       padding: 16px;
@@ -137,31 +152,42 @@ export function PreviewPanel() {
     }
     window.onerror = function(msg) { showError(msg); };
 
-    // React Error Boundary
+    // React Error Boundary（サンプルpropsで失敗時、空propsでリトライ）
     class ErrorBoundary extends React.Component {
-      constructor(props) { super(props); this.state = { error: null }; }
+      constructor(props) { super(props); this.state = { error: null, retried: false }; }
       static getDerivedStateFromError(error) { return { error: error }; }
+      componentDidCatch(error, info) {
+        if (!this.state.retried) {
+          this.setState({ error: null, retried: true });
+        }
+      }
       render() {
-        if (this.state.error) {
-          return createElement('div', { style: { color: 'red', padding: '20px', border: '1px solid red', borderRadius: '4px', fontSize: '14px' } },
+        if (this.state.error && this.state.retried) {
+          return createElement('div', { style: { color: '#b91c1c', padding: '16px', border: '1px solid #fecaca', borderRadius: '8px', fontSize: '14px', backgroundColor: '#fef2f2' } },
             createElement('strong', null, 'Render Error: '),
             this.state.error.message
           );
+        }
+        if (this.state.error && !this.state.retried) {
+          return null;
+        }
+        if (this.state.retried) {
+          return createElement(this.props.fallback, {});
         }
         return this.props.children;
       }
     }
 
     try {
-      // 変換されたコード
-      ${transformed.code}
+      // 変換されたコード（null安全化済み）
+      ${safeCode}
 
       if (typeof ${componentName} !== 'function') {
         showError('${componentName} is not a function (got ' + typeof ${componentName} + ')');
       } else {
         var _sampleProps = ${sampleProps};
         var root = createRoot(document.getElementById('root'));
-        root.render(createElement(ErrorBoundary, null, createElement(${componentName}, _sampleProps)));
+        root.render(createElement(ErrorBoundary, { fallback: ${componentName} }, createElement(${componentName}, _sampleProps)));
       }
     } catch (err) {
       showError(err.message);
@@ -176,7 +202,7 @@ export function PreviewPanel() {
       setError(`Failed to generate preview: ${errorMessage}`)
       return null
     }
-  }, [currentComponent, fileSystem, refreshTrigger])
+  }, [currentComponent, fileSystem, refreshTrigger, projectContext])
 
   // リフレッシュ
   const handleRefresh = () => {

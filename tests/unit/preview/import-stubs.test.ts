@@ -70,4 +70,46 @@ describe('generateStubs', () => {
     expect(stubs).not.toContain('function React')
     expect(stubs).not.toContain('function useState')
   })
+
+  it('既知コンポーネント（Card系）がセマンティックなスタイルで生成される', () => {
+    const stubs = generateStubs(['Card', 'CardHeader', 'CardContent', 'CardTitle', 'CardDescription', 'CardFooter'])
+    // dashedスタイルを含まない
+    expect(stubs).not.toContain('dashed')
+    // 各コンポーネントのスタブが存在する
+    expect(stubs).toContain('function Card')
+    expect(stubs).toContain('function CardHeader')
+    expect(stubs).toContain('function CardContent')
+    expect(stubs).toContain('function CardTitle')
+    expect(stubs).toContain('function CardFooter')
+  })
+
+  it('既知コンポーネント（Button）がvariant対応のスタイルで生成される', () => {
+    const stubs = generateStubs(['Button'])
+    expect(stubs).toContain('function Button')
+    expect(stubs).not.toContain('dashed')
+    // buttonタグを使用
+    expect(stubs).toContain("'button'")
+  })
+
+  it('既知コンポーネント（Badge）がスタイル付きで生成される', () => {
+    const stubs = generateStubs(['Badge'])
+    expect(stubs).toContain('function Badge')
+    expect(stubs).not.toContain('dashed')
+  })
+
+  it('既知コンポーネント（Input/Label）がフォーム要素として生成される', () => {
+    const stubs = generateStubs(['Input', 'Label'])
+    expect(stubs).toContain('function Input')
+    expect(stubs).toContain('function Label')
+    expect(stubs).toContain("'input'")
+    expect(stubs).toContain("'label'")
+  })
+
+  it('未登録のPascalCase名はsolid thin borderスタブになる', () => {
+    const stubs = generateStubs(['UnknownWidget'])
+    expect(stubs).toContain('function UnknownWidget')
+    // dashedではなくsolidボーダー
+    expect(stubs).not.toContain('dashed')
+    expect(stubs).toContain('solid')
+  })
 })
