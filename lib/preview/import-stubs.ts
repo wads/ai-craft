@@ -13,28 +13,180 @@ const GLOBAL_NAMES = new Set([
 // クラス結合ユーティリティ
 const CLASS_UTILS = new Set(['cn', 'clsx', 'twMerge'])
 
+// よく使うCSS変数のフォールバック値
+const V = {
+  border: 'hsl(var(--border, 20 5.9% 90%))',
+  card: 'hsl(var(--card, 0 0% 100%))',
+  primary: 'hsl(var(--primary, 24.6 95% 53.1%))',
+  primaryFg: 'hsl(var(--primary-foreground, 60 9.1% 97.8%))',
+  destructive: 'hsl(var(--destructive, 0 84.2% 60.2%))',
+  destructiveFg: 'hsl(var(--destructive-foreground, 60 9.1% 97.8%))',
+  muted: 'hsl(var(--muted, 60 4.8% 95.9%))',
+  mutedFg: 'hsl(var(--muted-foreground, 25 5.3% 44.7%))',
+  input: 'hsl(var(--input, 20 5.9% 90%))',
+  radius: 'var(--radius, 0.5rem)',
+} as const
+
+/**
+ * スタブ用ヘルパー: createElement呼び出しのJS文字列を生成する
+ */
+function stub(
+  name: string,
+  tag: string,
+  style: Record<string, string>,
+  opts?: {
+    extraProps?: string
+    children?: string
+  }
+): string {
+  const styleStr = Object.entries(style)
+    .map(([k, v]) => `'${k}': '${v}'`)
+    .join(', ')
+  const extraProps = opts?.extraProps ? `, ${opts.extraProps}` : ''
+  const children = opts?.children ?? 'props.children'
+  return [
+    `function ${name}(props) {`,
+    `  return createElement('${tag}', {`,
+    `    'data-component': '${name}',`,
+    `    style: { ${styleStr} },`,
+    `    className: props.className || ''${extraProps}`,
+    `  }, ${children});`,
+    `}`,
+  ].join(' ')
+}
+
 // 既知のshadcn/uiコンポーネントのスタブ定義
 const KNOWN_COMPONENTS: Record<string, string> = {
   // Card系
-  Card: `function Card(props) { return createElement('div', { 'data-component': 'Card', style: { border: '1px solid hsl(var(--border, 20 5.9% 90%))', borderRadius: 'var(--radius, 0.5rem)', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', backgroundColor: 'hsl(var(--card, 0 0% 100%))', overflow: 'hidden' }, className: props.className || '' }, props.children); }`,
-  CardHeader: `function CardHeader(props) { return createElement('div', { 'data-component': 'CardHeader', style: { padding: '24px 24px 0', display: 'flex', flexDirection: 'column', gap: '6px' }, className: props.className || '' }, props.children); }`,
-  CardContent: `function CardContent(props) { return createElement('div', { 'data-component': 'CardContent', style: { padding: '24px' }, className: props.className || '' }, props.children); }`,
-  CardTitle: `function CardTitle(props) { return createElement('h3', { 'data-component': 'CardTitle', style: { fontSize: '18px', fontWeight: '600', lineHeight: '1.2' }, className: props.className || '' }, props.children); }`,
-  CardDescription: `function CardDescription(props) { return createElement('p', { 'data-component': 'CardDescription', style: { fontSize: '14px', color: 'hsl(var(--muted-foreground, 25 5.3% 44.7%))' }, className: props.className || '' }, props.children); }`,
-  CardFooter: `function CardFooter(props) { return createElement('div', { 'data-component': 'CardFooter', style: { padding: '0 24px 24px', display: 'flex', alignItems: 'center', gap: '8px' }, className: props.className || '' }, props.children); }`,
-  // Button
-  Button: `function Button(props) { var v = props.variant || 'default'; var styles = { default: { backgroundColor: 'hsl(var(--primary, 24.6 95% 53.1%))', color: 'hsl(var(--primary-foreground, 60 9.1% 97.8%))' }, outline: { border: '1px solid hsl(var(--border, 20 5.9% 90%))', backgroundColor: 'transparent' }, ghost: { backgroundColor: 'transparent' }, destructive: { backgroundColor: 'hsl(var(--destructive, 0 84.2% 60.2%))', color: 'hsl(var(--destructive-foreground, 60 9.1% 97.8%))' } }; var base = { padding: '8px 16px', borderRadius: 'var(--radius, 0.5rem)', fontSize: '14px', fontWeight: '500', cursor: 'pointer', border: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }; return createElement('button', { 'data-component': 'Button', style: Object.assign({}, base, styles[v] || styles['default']), className: props.className || '', disabled: props.disabled, onClick: props.onClick }, props.children || 'Button'); }`,
+  Card: stub('Card', 'div', {
+    border: `1px solid ${V.border}`,
+    borderRadius: V.radius,
+    boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+    backgroundColor: V.card,
+    overflow: 'hidden',
+  }),
+  CardHeader: stub('CardHeader', 'div', {
+    padding: '24px 24px 0',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  }),
+  CardContent: stub('CardContent', 'div', {
+    padding: '24px',
+  }),
+  CardTitle: stub('CardTitle', 'h3', {
+    fontSize: '18px',
+    fontWeight: '600',
+    lineHeight: '1.2',
+  }),
+  CardDescription: stub('CardDescription', 'p', {
+    fontSize: '14px',
+    color: V.mutedFg,
+  }),
+  CardFooter: stub('CardFooter', 'div', {
+    padding: '0 24px 24px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  }),
+
+  // Button（variant対応のため手書き）
+  Button: [
+    `function Button(props) {`,
+    `  var v = props.variant || 'default';`,
+    `  var styles = {`,
+    `    default: { backgroundColor: '${V.primary}', color: '${V.primaryFg}' },`,
+    `    outline: { border: '1px solid ${V.border}', backgroundColor: 'transparent' },`,
+    `    ghost: { backgroundColor: 'transparent' },`,
+    `    destructive: { backgroundColor: '${V.destructive}', color: '${V.destructiveFg}' }`,
+    `  };`,
+    `  var base = {`,
+    `    padding: '8px 16px', borderRadius: '${V.radius}', fontSize: '14px',`,
+    `    fontWeight: '500', cursor: 'pointer', border: 'none',`,
+    `    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px'`,
+    `  };`,
+    `  return createElement('button', {`,
+    `    'data-component': 'Button',`,
+    `    style: Object.assign({}, base, styles[v] || styles['default']),`,
+    `    className: props.className || '',`,
+    `    disabled: props.disabled, onClick: props.onClick`,
+    `  }, props.children || 'Button');`,
+    `}`,
+  ].join(' '),
+
   // Badge
-  Badge: `function Badge(props) { return createElement('span', { 'data-component': 'Badge', style: { display: 'inline-flex', alignItems: 'center', borderRadius: '9999px', padding: '2px 10px', fontSize: '12px', fontWeight: '600', backgroundColor: 'hsl(var(--primary, 24.6 95% 53.1%))', color: 'hsl(var(--primary-foreground, 60 9.1% 97.8%))' }, className: props.className || '' }, props.children); }`,
-  // Input / Label
-  Input: `function Input(props) { return createElement('input', { 'data-component': 'Input', style: { width: '100%', padding: '8px 12px', borderRadius: 'var(--radius, 0.5rem)', border: '1px solid hsl(var(--input, 20 5.9% 90%))', fontSize: '14px', backgroundColor: 'transparent', outline: 'none' }, className: props.className || '', placeholder: props.placeholder, type: props.type || 'text', value: props.value, disabled: props.disabled }); }`,
-  Label: `function Label(props) { return createElement('label', { 'data-component': 'Label', style: { fontSize: '14px', fontWeight: '500', lineHeight: '1' }, className: props.className || '' }, props.children); }`,
+  Badge: stub('Badge', 'span', {
+    display: 'inline-flex',
+    alignItems: 'center',
+    borderRadius: '9999px',
+    padding: '2px 10px',
+    fontSize: '12px',
+    fontWeight: '600',
+    backgroundColor: V.primary,
+    color: V.primaryFg,
+  }),
+
+  // Input
+  Input: [
+    `function Input(props) {`,
+    `  return createElement('input', {`,
+    `    'data-component': 'Input',`,
+    `    style: {`,
+    `      width: '100%', padding: '8px 12px', borderRadius: '${V.radius}',`,
+    `      border: '1px solid ${V.input}', fontSize: '14px',`,
+    `      backgroundColor: 'transparent', outline: 'none'`,
+    `    },`,
+    `    className: props.className || '',`,
+    `    placeholder: props.placeholder, type: props.type || 'text',`,
+    `    value: props.value, disabled: props.disabled`,
+    `  });`,
+    `}`,
+  ].join(' '),
+
+  // Label
+  Label: stub('Label', 'label', {
+    fontSize: '14px',
+    fontWeight: '500',
+    lineHeight: '1',
+  }),
+
   // Separator
-  Separator: `function Separator(props) { return createElement('hr', { 'data-component': 'Separator', style: { border: 'none', borderTop: '1px solid hsl(var(--border, 20 5.9% 90%))', margin: '8px 0' }, className: props.className || '' }); }`,
+  Separator: stub('Separator', 'hr', {
+    border: 'none',
+    borderTop: `1px solid ${V.border}`,
+    margin: '8px 0',
+  }, { children: 'undefined' }),
+
   // Avatar系
-  Avatar: `function Avatar(props) { return createElement('div', { 'data-component': 'Avatar', style: { width: '40px', height: '40px', borderRadius: '9999px', overflow: 'hidden', backgroundColor: 'hsl(var(--muted, 60 4.8% 95.9%))', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }, className: props.className || '' }, props.children || createElement('span', { style: { fontSize: '14px', color: 'hsl(var(--muted-foreground, 25 5.3% 44.7%))' } }, 'A')); }`,
-  AvatarImage: `function AvatarImage(props) { return createElement('img', { 'data-component': 'AvatarImage', src: props.src, alt: props.alt || '', style: { width: '100%', height: '100%', objectFit: 'cover' } }); }`,
-  AvatarFallback: `function AvatarFallback(props) { return createElement('span', { 'data-component': 'AvatarFallback', style: { fontSize: '14px', color: 'hsl(var(--muted-foreground, 25 5.3% 44.7%))' } }, props.children || 'A'); }`,
+  Avatar: stub('Avatar', 'div', {
+    width: '40px',
+    height: '40px',
+    borderRadius: '9999px',
+    overflow: 'hidden',
+    backgroundColor: V.muted,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }, {
+    children: `props.children || createElement('span', { style: { fontSize: '14px', color: '${V.mutedFg}' } }, 'A')`,
+  }),
+
+  AvatarImage: [
+    `function AvatarImage(props) {`,
+    `  return createElement('img', {`,
+    `    'data-component': 'AvatarImage',`,
+    `    src: props.src, alt: props.alt || '',`,
+    `    style: { width: '100%', height: '100%', objectFit: 'cover' }`,
+    `  });`,
+    `}`,
+  ].join(' '),
+
+  AvatarFallback: stub('AvatarFallback', 'span', {
+    fontSize: '14px',
+    color: V.mutedFg,
+  }, {
+    children: `props.children || 'A'`,
+  }),
 }
 
 /**
